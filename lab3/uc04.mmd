@@ -31,6 +31,6 @@ sequenceDiagram
         UI->>UI: removeSquadFromList(squadId)
         UI-->>P: Оновлений список Squad
     else Результат SQUAD_NOT_FOUND (SC-12)
-        UI-->>P: Помилка «Squad не знайдено»
+        UI-->>P: Error «Squad не знайдено»
     end
     deactivate UI
