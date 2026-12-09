@@ -1,0 +1,50 @@
+@startuml
+title UC-04 Розформувати Squad
+
+|Player|
+start
+:Надіслати команду розформувати Squad; <<sendSignal>>
+
+|Ігровий інтерфейс|
+:Передати команду сервісу; <<sendSignal>>
+
+|Сервіс керування Squad|
+:Знайти Squad за ID;
+if (Squad існує?) then (Yes)
+    if (Squad належить Player?) then (Yes)
+        if (У Squad є Mob?) then (Yes)
+            if (У Squad кілька Mob?) then (Yes)
+                fork
+                    :Зняти призначення Task\nдля одного Mob;
+                    :Зняти членство цього Mob у Squad;
+                fork again
+                    :Для кожного Mob зняти Task і членство;
+                end fork
+            else (No)
+                :Зняти призначення Task;
+                :Зняти членство Mob у Squad;
+            endif
+        else (No)
+        endif
+
+        :Видалити Squad з ігрового стану;
+        :Надіслати SUCCESS; <<sendSignal>>
+    else (No)
+        :Надіслати ACCESS_DENIED; <<sendSignal>>
+    endif
+else (No)
+    :Надіслати SQUAD_NOT_FOUND; <<sendSignal>>
+endif
+
+|Ігровий інтерфейс|
+:Отримати відповідь від сервісу; <<acceptEvent>>
+switch (Яка відповідь?)
+case (SUCCESS)
+    :Прибрати Squad зі списку Player\nПоказати повідомлення про успіх;
+case (SQUAD_NOT_FOUND)
+    :Показати помилку\n«Squad не знайдено»;
+case (ACCESS_DENIED)
+    :Показати помилку\n«Цей Squad належить іншому Operator»;
+endswitch
+stop
+@enduml
