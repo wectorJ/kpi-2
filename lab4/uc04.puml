@@ -3,10 +3,8 @@ title UC-04 Розформувати Squad
 
 |Player|
 start
-:Надіслати команду розформувати Squad; <<sendSignal>>
-
-|Ігровий інтерфейс|
-:Передати команду сервісу; <<sendSignal>>
+:Обрати Squad і підтвердити розформування;
+-> disbandSquad(playerId, squadId);
 
 |Сервіс керування Squad|
 :Знайти Squad за ID;
@@ -28,17 +26,16 @@ if (Squad існує?) then (Yes)
         endif
 
         :Видалити Squad з ігрового стану;
-        :Надіслати SUCCESS; <<sendSignal>>
+        :Сформувати результат:\nstatus = SUCCESS;
     else (No)
-        :Надіслати ACCESS_DENIED; <<sendSignal>>
+        :Сформувати результат:\nstatus = ACCESS_DENIED;
     endif
 else (No)
-    :Надіслати SQUAD_NOT_FOUND; <<sendSignal>>
+    :Сформувати результат:\nstatus = SQUAD_NOT_FOUND;
 endif
 
 |Ігровий інтерфейс|
-:Отримати відповідь від сервісу; <<acceptEvent>>
-switch (Яка відповідь?)
+switch (Який status результату?)
 case (SUCCESS)
     :Прибрати Squad зі списку Player\nПоказати повідомлення про успіх;
 case (SQUAD_NOT_FOUND)
