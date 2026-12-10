@@ -2,8 +2,8 @@
 | :--- | :--- |
 | Presentation | GameUI, Scene, Input |
 | Command Layer | Admin, CommandAPI, LAN, Debug |
-| MainLogic | SquadService, MobController, PlayerController, SessionController, SaveLoadService |
-| RtsAI | OperatorController, TaskFinder, IndividualAI |
+| MainLogic | SquadService, MobController, PlayerController, SessionController, SaveLoadService; вкладена підсистема RtsAI |
+| RtsAI (усередині MainLogic) | OperatorController, TaskFinder, IndividualAI |
 | Game State | OperatorStore, SquadStore, TaskStore, MobStore, TargetStore |
 
 ## Layers
@@ -29,9 +29,9 @@
 - SessionController: керує початком і завершенням ігрової сесії та відповідністю підключених гравців їхнім Operators; координує збереження й завантаження через SaveLoadService.
 - SaveLoadService: формує збереження зі стану Operators, Squads, Tasks, Mobs і Targets, записує його у FileSystem та відновлює стан із файлу зі збереженням зв’язків між об’єктами.
 
-### RtsAI
+#### RtsAI
 
-RtsAI є окремою підсистемою в шаровій архітектурі: читає Game State та ініціює дії через контракти MainLogic. MainLogic не залежить від конкретних реалізацій RtsAI; доступ MainLogic до стану не проходить через ШІ.
+RtsAI є вкладеною підсистемою MainLogic, що об’єднує компоненти прийняття рішень ШІ. Вона читає Game State та ініціює дії через SquadService і MobController. Ці сервіси не залежать від конкретних реалізацій RtsAI та звертаються до стану безпосередньо. Вкладення позначає належність ШІ до ігрової логіки, а не окремий проміжний шар доступу до стану.
 
 - OperatorController: приймає рішення за AIOpponent щодо створення Squad та призначення цілей; викликає SquadService, який застосовує спільні ігрові правила. Не надає ШІ можливостей, що не передбачені його варіантами використання.
 - TaskFinder: визначає завдання відповідно до цілей Squad та поточного стану світу; передає сформовані рішення через контракт керування завданнями SquadService. Детальні правила формування завдань потребують уточнення вимог.
@@ -51,12 +51,12 @@ Game State зберігає поточний стан у пам’яті. Ком
 
 | Інтерфейс | Тип | Надає | Потребує | Призначення |
 | :--- | :--- | :--- | :--- | :--- |
-| IGameCommands | Lollipop  | CommandAPI | Input, LAN | Приймання ігрових команд і повернення результатів, зокрема SUCCESS, SQUAD_NOT_FOUND та ACCESS_DENIED для розформування Squad. |
+| IGameCommands | Lollipop  | CommandAPI | Input, LAN на хості | Приймання ігрових команд і повернення результатів, зокрема SUCCESS, SQUAD_NOT_FOUND та ACCESS_DENIED для розформування Squad. |
 | IPlayerControl | Dependency  | PlayerController | CommandAPI | Оброблення команд гравця та координація керування його Squad і Mob. |
 | ISquadManagement | Dependency  | SquadService | PlayerController, OperatorController | Створення Squad, зміна складу, призначення цілей і розформування з перевіркою правил та повноважень ініціатора. |
 | ITaskAssignment | Dependency  | SquadService | TaskFinder | Застосування сформованих завдань до Squad та призначення їх його Mob з перевіркою узгодженості стану. |
 | IMobControl | Dependency  | MobController | PlayerController, IndividualAI | Застосування дій Mob і перемикання режиму керування; автономні дії приймаються лише за відсутності безпосереднього керування гравця. |
-| ISessionManagement | Dependency  | SessionController | CommandAPI, Admin, Debug, LAN | Керування життєвим циклом сесії та участю гравців; доступні операції залежать від повноважень викликача. |
+| ISessionManagement | Dependency  | SessionController | CommandAPI, Admin, Debug, LAN на хості | Керування життєвим циклом сесії та участю гравців; доступні операції залежать від повноважень викликача. |
 | ISaveLoad | Dependency  | SaveLoadService | SessionController | Збереження поточного ігрового стану та його відновлення з файлу. |
 | ILanProtocol | Port + lollipop | LAN на хості | LAN на клієнті | Мережевий контракт надсилання команд, отримання результатів та оновлень стану. Конкретний транспортний протокол ще не обрано. |
 | IFileStorage | Port + lollipop | FileSystem | SaveLoadService | Читання й запис файлів збереження через файловий API операційної системи. |

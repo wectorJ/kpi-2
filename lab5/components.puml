@@ -45,17 +45,21 @@ rectangle "RTS Game — межа системи (клієнти та хост)" 
     component "SaveLoadService" as SaveLoadService {
       portout "File storage out" as FileStorageOut
     }
+    package "RtsAI — підсистема всередині MainLogic" as RtsAI #F2EBFF {
+      component "OperatorController" as OperatorController
+      component "TaskFinder" as TaskFinder
+      component "IndividualAI" as IndividualAI
+      OperatorController -[hidden]right- TaskFinder
+      TaskFinder -[hidden]right- IndividualAI
+    }
+
+    ' Вкладена підсистема ШІ розміщується під сервісами.
+    SquadService -[hidden]down- OperatorController
+    MobController -[hidden]down- TaskFinder
+    SaveLoadService -[hidden]down- IndividualAI
   }
 
-  package "RtsAI" as RtsAI #F2EBFF {
-    component "OperatorController" as OperatorController
-    component "TaskFinder" as TaskFinder
-    component "IndividualAI" as IndividualAI
-    OperatorController -[hidden]right- TaskFinder
-    TaskFinder -[hidden]right- IndividualAI
-  }
-
-  package "Game State — стан у пам’яті" as GameState #EDF1F5 {
+  package "Game State — авторитетний стан хоста у пам’яті" as GameState #EDF1F5 {
     component "OperatorStore" as OperatorStore <<store>>
     component "SquadStore" as SquadStore <<store>>
     component "TaskStore" as TaskStore <<store>>
@@ -70,7 +74,6 @@ rectangle "RTS Game — межа системи (клієнти та хост)" 
   ' Приховані зв’язки задають розкладку, а не залежності.
   Presentation -[hidden]down- CommandLayer
   CommandLayer -[hidden]down- MainLogic
-  MainLogic -[hidden]right- RtsAI
   MainLogic -[hidden]down- GameState
   RtsAI -[hidden]down- GameState
 }
@@ -121,37 +124,5 @@ SaveLoadService ..> TargetStore : збереження / відновлення
 ' Зовнішній файловий API: порт доповнює provided/required-інтерфейс.
 FileSystem -() IFileStorage
 FileStorageOut --( IFileStorage
-
-note bottom of LAN
-  LAN на клієнті та LAN на хості — ролі
-  компонента в різних екземплярах гри.
-  Контракт охоплює команди, результати
-  та оновлення стану; транспорт ще не обрано.
-end note
-
-note bottom of RtsAI
-  Окрема підсистема: читає Game State,
-  ініціює дії через MainLogic.
-  MainLogic не залежить від RtsAI.
-end note
-
-note bottom of GameState
-  Store — компоненти доступу до стану у пам’яті.
-  Авторитетні зміни виконує хост.
-  Це не окремий сервер реляційної БД.
-  На цьому вигляді доступ до Store
-  деталізовано лише для MainLogic.
-end note
-
-legend bottom
-  |= Позначення |= Значення |
-  | Пунктирна стрілка ..> | Залежність від конкретної реалізації |
-  | Lollipop / socket | Наданий / потрібний інтерфейс |
-  | Port | Мережева або зовнішня точка входу / виходу |
-  | <<store>> | Компонент доступу до ігрового стану |
-  | <<external>> | Зовнішня залежність поза межею гри |
-  Назви IPlayerControl, ISquadManagement тощо на стрілках — назви API,
-  а не окремі взаємозамінні компоненти.
-endlegend
 
 @enduml
