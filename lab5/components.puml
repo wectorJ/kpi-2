@@ -1,0 +1,157 @@
+@startuml
+title RTS — діаграма компонентів
+
+top to bottom direction
+skinparam componentStyle uml2
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam defaultFontName SansSerif
+skinparam defaultFontSize 12
+skinparam nodesep 45
+skinparam ranksep 70
+skinparam ArrowFontSize 10
+
+rectangle "RTS Game — межа системи (клієнти та хост)" as SystemBoundary {
+  package "Presentation" as Presentation #EAF3FF {
+    component "GameUI" as GameUI
+    component "Scene" as Scene
+    component "Input" as Input
+    GameUI -[hidden]right- Scene
+    Scene -[hidden]right- Input
+  }
+
+  package "Command Layer" as CommandLayer #FFF4DE {
+    component "Admin" as Admin
+    component "Debug" as Debug
+    component "CommandAPI" as CommandAPI
+    interface "IGameCommands" as IGameCommands
+
+    component "LAN" as LAN {
+      component "LAN на клієнті" as LANClient {
+        portout "LAN out" as ClientLanOut
+      }
+      component "LAN на хості" as LANHost {
+        portin "LAN in" as HostLanIn
+      }
+      interface "ILanProtocol" as ILanProtocol
+    }
+  }
+
+  package "MainLogic" as MainLogic #EAF8EC {
+    component "PlayerController" as PlayerController
+    component "SquadService" as SquadService
+    component "MobController" as MobController
+    component "SessionController" as SessionController
+    component "SaveLoadService" as SaveLoadService {
+      portout "File storage out" as FileStorageOut
+    }
+  }
+
+  package "RtsAI" as RtsAI #F2EBFF {
+    component "OperatorController" as OperatorController
+    component "TaskFinder" as TaskFinder
+    component "IndividualAI" as IndividualAI
+    OperatorController -[hidden]right- TaskFinder
+    TaskFinder -[hidden]right- IndividualAI
+  }
+
+  package "Game State — стан у пам’яті" as GameState #EDF1F5 {
+    component "OperatorStore" as OperatorStore <<store>>
+    component "SquadStore" as SquadStore <<store>>
+    component "TaskStore" as TaskStore <<store>>
+    component "MobStore" as MobStore <<store>>
+    component "TargetStore" as TargetStore <<store>>
+    OperatorStore -[hidden]right- SquadStore
+    SquadStore -[hidden]right- TaskStore
+    TaskStore -[hidden]right- MobStore
+    MobStore -[hidden]right- TargetStore
+  }
+
+  ' Приховані зв’язки задають розкладку, а не залежності.
+  Presentation -[hidden]down- CommandLayer
+  CommandLayer -[hidden]down- MainLogic
+  MainLogic -[hidden]right- RtsAI
+  MainLogic -[hidden]down- GameState
+  RtsAI -[hidden]down- GameState
+}
+
+component "FileSystem" as FileSystem <<external>>
+interface "IFileStorage" as IFileStorage
+
+' Provided/required-інтерфейс ігрових команд.
+CommandAPI -() IGameCommands
+Input --( IGameCommands
+LANHost --( IGameCommands
+
+' Мережевий контракт: порти належать різним екземплярам гри.
+HostLanIn -() ILanProtocol
+ClientLanOut --( ILanProtocol
+
+' Залежності від конкретних реалізацій: споживач ..> постачальник.
+CommandAPI ..> PlayerController : IPlayerControl
+PlayerController ..> SquadService : ISquadManagement
+OperatorController ..> SquadService : ISquadManagement
+TaskFinder ..> SquadService : ITaskAssignment
+PlayerController ..> MobController : IMobControl
+IndividualAI ..> MobController : IMobControl
+
+CommandAPI ..> SessionController : ISessionManagement
+Admin ..> SessionController : ISessionManagement
+Debug ..> SessionController : ISessionManagement
+LANHost ..> SessionController : ISessionManagement
+SessionController ..> SaveLoadService : ISaveLoad
+
+' MainLogic застосовує правила та зміни стану.
+SquadService ..> OperatorStore : перевірка власника
+SquadService ..> SquadStore : створення / зміна / видалення
+SquadService ..> MobStore : склад / членство / призначення Task
+SquadService ..> TaskStore : завдання Squad
+SquadService ..> TargetStore : цілі Squad
+MobController ..> MobStore : стан і дії Mob
+MobController ..> TaskStore : поточне завдання
+SessionController ..> OperatorStore : учасники сесії
+
+' Збереження та відновлення повного стану.
+SaveLoadService ..> OperatorStore : збереження / відновлення
+SaveLoadService ..> SquadStore : збереження / відновлення
+SaveLoadService ..> TaskStore : збереження / відновлення
+SaveLoadService ..> MobStore : збереження / відновлення
+SaveLoadService ..> TargetStore : збереження / відновлення
+
+' Зовнішній файловий API: порт доповнює provided/required-інтерфейс.
+FileSystem -() IFileStorage
+FileStorageOut --( IFileStorage
+
+note bottom of LAN
+  LAN на клієнті та LAN на хості — ролі
+  компонента в різних екземплярах гри.
+  Контракт охоплює команди, результати
+  та оновлення стану; транспорт ще не обрано.
+end note
+
+note bottom of RtsAI
+  Окрема підсистема: читає Game State,
+  ініціює дії через MainLogic.
+  MainLogic не залежить від RtsAI.
+end note
+
+note bottom of GameState
+  Store — компоненти доступу до стану у пам’яті.
+  Авторитетні зміни виконує хост.
+  Це не окремий сервер реляційної БД.
+  На цьому вигляді доступ до Store
+  деталізовано лише для MainLogic.
+end note
+
+legend bottom
+  |= Позначення |= Значення |
+  | Пунктирна стрілка ..> | Залежність від конкретної реалізації |
+  | Lollipop / socket | Наданий / потрібний інтерфейс |
+  | Port | Мережева або зовнішня точка входу / виходу |
+  | <<store>> | Компонент доступу до ігрового стану |
+  | <<external>> | Зовнішня залежність поза межею гри |
+  Назви IPlayerControl, ISquadManagement тощо на стрілках — назви API,
+  а не окремі взаємозамінні компоненти.
+endlegend
+
+@enduml

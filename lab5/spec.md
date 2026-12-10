@@ -49,19 +49,17 @@ Game State зберігає поточний стан у пам’яті. Ком
 
 ## Interfaces
 
-Назви інтерфейсів нижче є архітектурними контрактами. Компонент у стовпці «Надає» реалізує provided-інтерфейс, а компоненти у стовпці «Потребує» використовують його як required-інтерфейс. Залежності від конкретних Store показуються окремо як прямі залежності.
-
-| Інтерфейс | Надає | Потребує | Призначення |
-| :--- | :--- | :--- | :--- |
-| IGameCommands | CommandAPI | Input, LAN | Приймання ігрових команд і повернення результатів, зокрема SUCCESS, SQUAD_NOT_FOUND та ACCESS_DENIED для розформування Squad. |
-| IPlayerControl | PlayerController | CommandAPI | Оброблення команд гравця та координація керування його Squad і Mob. |
-| ISquadManagement | SquadService | PlayerController, OperatorController | Створення Squad, зміна складу, призначення цілей і розформування з перевіркою правил та повноважень ініціатора. |
-| ITaskAssignment | SquadService | TaskFinder | Застосування сформованих завдань до Squad та призначення їх його Mob з перевіркою узгодженості стану. |
-| IMobControl | MobController | PlayerController, IndividualAI | Застосування дій Mob і перемикання режиму керування; автономні дії приймаються лише за відсутності безпосереднього керування гравця. |
-| ISessionManagement | SessionController | CommandAPI, Admin, Debug, LAN | Керування життєвим циклом сесії та участю гравців; доступні операції залежать від повноважень викликача. |
-| ISaveLoad | SaveLoadService | SessionController | Збереження поточного ігрового стану та його відновлення з файлу. |
-| ILanProtocol | LAN на хості | LAN на клієнті | Мережевий контракт надсилання команд, отримання результатів та оновлень стану. Конкретний транспортний протокол ще не обрано. |
-| IFileStorage | FileSystem | SaveLoadService | Читання й запис файлів збереження через файловий API операційної системи. |
+| Інтерфейс | Тип | Надає | Потребує | Призначення |
+| :--- | :--- | :--- | :--- | :--- |
+| IGameCommands | Lollipop  | CommandAPI | Input, LAN | Приймання ігрових команд і повернення результатів, зокрема SUCCESS, SQUAD_NOT_FOUND та ACCESS_DENIED для розформування Squad. |
+| IPlayerControl | Dependency  | PlayerController | CommandAPI | Оброблення команд гравця та координація керування його Squad і Mob. |
+| ISquadManagement | Dependency  | SquadService | PlayerController, OperatorController | Створення Squad, зміна складу, призначення цілей і розформування з перевіркою правил та повноважень ініціатора. |
+| ITaskAssignment | Dependency  | SquadService | TaskFinder | Застосування сформованих завдань до Squad та призначення їх його Mob з перевіркою узгодженості стану. |
+| IMobControl | Dependency  | MobController | PlayerController, IndividualAI | Застосування дій Mob і перемикання режиму керування; автономні дії приймаються лише за відсутності безпосереднього керування гравця. |
+| ISessionManagement | Dependency  | SessionController | CommandAPI, Admin, Debug, LAN | Керування життєвим циклом сесії та участю гравців; доступні операції залежать від повноважень викликача. |
+| ISaveLoad | Dependency  | SaveLoadService | SessionController | Збереження поточного ігрового стану та його відновлення з файлу. |
+| ILanProtocol | Port + lollipop | LAN на хості | LAN на клієнті | Мережевий контракт надсилання команд, отримання результатів та оновлень стану. Конкретний транспортний протокол ще не обрано. |
+| IFileStorage | Port + lollipop | FileSystem | SaveLoadService | Читання й запис файлів збереження через файловий API операційної системи. |
 
 ## External
 
